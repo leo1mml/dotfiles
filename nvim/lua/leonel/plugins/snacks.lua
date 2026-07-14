@@ -31,7 +31,9 @@ return {
 		{
 			"<leader><space>",
 			function()
-				Snacks.picker.smart()
+				Snacks.picker.smart({
+					args = { "--fixed-strings" },
+				})
 			end,
 			desc = "Smart Find Files",
 		},
@@ -88,7 +90,9 @@ return {
 		{
 			"<leader>ff",
 			function()
-				Snacks.picker.files()
+				Snacks.picker.files({
+					args = { "--fixed-strings" },
+				})
 			end,
 			desc = "Find Files",
 		},
@@ -181,7 +185,10 @@ return {
 		{
 			"<leader>sg",
 			function()
-				Snacks.picker.grep()
+				Snacks.picker.grep({
+					args = { "--fixed-strings" }, -- Forces literal search
+					prompt_title = "Literal Grep",
+				})
 			end,
 			desc = "Grep",
 		},
