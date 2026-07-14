@@ -15,3 +15,7 @@ if [ -f ~/.env ]; then
 fi
 
 [ -f ~/.secrets ] && source ~/.secrets
+export PATH="$HOME/.local/bin:$PATH"
+
+# EOS scripts shared credentials (Jira/GitLab tokens for aider/opencode MCP)
+[ -f "$HOME/.config/eos-scripts/credentials.sh" ] && source "$HOME/.config/eos-scripts/credentials.sh"
