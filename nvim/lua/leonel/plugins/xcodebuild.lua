@@ -98,5 +98,12 @@ return {
                 end
             end,
         })
+        -- Add this to your xcodebuild config or keymaps
+        vim.api.nvim_create_user_command('XcodebuildResetSimulators', function()
+                vim.fn.system('killall -9 com.apple.CoreSimulator.CoreSimulatorService')
+                vim.defer_fn(function()
+                        require('xcodebuild').picker.show_destination_picker()
+                end, 500)
+        end, { desc = 'Reset CoreSimulator service and reload simulators' })
 	end,
 }
