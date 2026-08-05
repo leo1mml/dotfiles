@@ -19,3 +19,5 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # EOS scripts shared credentials (Jira/GitLab tokens for aider/opencode MCP)
 [ -f "$HOME/.config/eos-scripts/credentials.sh" ] && source "$HOME/.config/eos-scripts/credentials.sh"
+
+export OLLAMA_HOST="http://localhost:11434"
