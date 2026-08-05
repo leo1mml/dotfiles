@@ -1,17 +1,98 @@
+local last_diff_file = nil
+
+-- Helper to get relative path strictly from the Git repository root
+local function get_git_relative_path(file)
+	if not file or file == "" or file:find("^diffview:") then
+		return nil
+	end
+
+	local git_prefix = vim.fn.trim(vim.fn.system("git rev-parse --show-prefix 2>/dev/null"))
+	local full_rel_path = vim.fn.fnamemodify(file, ":.")
+
+	if git_prefix ~= "" and not full_rel_path:find("^" .. vim.pesc(git_prefix)) then
+		full_rel_path = git_prefix .. full_rel_path
+	end
+
+	return full_rel_path
+end
+
 return {
 	"sindrets/diffview.nvim",
 	cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
+	dependencies = { "nvim-telescope/telescope.nvim" },
 	keys = {
-		-- Compare current working file directly against HEAD (latest commit)
+		-- 1-Click Working Copy vs HEAD (Latest Commit)
 		{
 			"<leader>gfh",
 			function()
 				local file = vim.fn.expand("%")
-				if file ~= "" then
-					vim.cmd("DiffviewOpen HEAD -- " .. vim.fn.fnameescape(file))
+				if file ~= "" and not file:find("^diffview:") then
+					last_diff_file = get_git_relative_path(file)
+					if last_diff_file then
+						vim.cmd("DiffviewOpen HEAD -- " .. vim.fn.fnameescape(last_diff_file))
+					end
 				end
 			end,
 			desc = "Diffview: Working Copy vs HEAD",
+		},
+		-- Switch Left Pane revision via Telescope fuzzy picker
+		{
+			"<leader>gps",
+			function()
+				local lib = require("diffview.lib")
+				local view = lib.get_current_view()
+				local file_path = last_diff_file
+
+				-- Fallback 1: Extract from active view target files
+				if not file_path and view and view.target_files and #view.target_files > 0 then
+					file_path = view.target_files[1].path
+				end
+
+				-- Fallback 2: Active file if called outside Diffview
+				if not file_path or file_path == "" then
+					local current_buf = vim.fn.expand("%")
+					if current_buf ~= "" and not current_buf:find("^diffview:") then
+						file_path = get_git_relative_path(current_buf)
+					end
+				end
+
+				if not file_path or file_path == "" then
+					vim.notify("Could not resolve workspace file path for Git history", vim.log.levels.WARN)
+					return
+				end
+
+				local rel_path = get_git_relative_path(file_path) or file_path
+
+				-- Use git_commits with explicit git_command targeted at the file path
+				require("telescope.builtin").git_commits({
+					prompt_title = "Set Left Pane Commit (" .. rel_path .. ")",
+					git_command = {
+						"git",
+						"log",
+						"--pretty=oneline",
+						"--abbrev-commit",
+						"--follow",
+						"--",
+						rel_path,
+					},
+					attach_mappings = function(prompt_bufnr, map)
+						local actions = require("telescope.actions")
+						local action_state = require("telescope.actions.state")
+
+						map({ "i", "n" }, "<CR>", function()
+							local selection = action_state.get_selected_entry()
+							actions.close(prompt_bufnr)
+
+							if selection and selection.value then
+								vim.cmd("DiffviewClose")
+								vim.cmd("DiffviewOpen " .. selection.value .. " -- " .. vim.fn.fnameescape(rel_path))
+							end
+						end)
+						return true
+					end,
+				})
+			end,
+			desc = "Diffview: Pick left commit via Telescope",
 		},
 		{ "<leader>gdv", "<cmd>DiffviewOpen<cr>", desc = "Diffview: Open (HEAD vs Working Repo)" },
 		{ "<leader>gfH", "<cmd>DiffviewFileHistory<cr>", desc = "Diffview: Branch History" },
