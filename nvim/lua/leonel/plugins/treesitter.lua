@@ -1,46 +1,33 @@
 return {
-	"nvim-treesitter/nvim-treesitter",
-	build = ":TSUpdate",
-	config = function()
-		require("nvim-treesitter.configs").setup({
-			-- A list of parser names, or "all"
-			ensure_installed = {
-				"vimdoc",
-				"norg",
-				"javascript",
-				"typescript",
-				"c",
-				"c_sharp",
-				"lua",
-				"rust",
-				"css",
-				"html",
-				"latex",
-				"scss",
-				"svelte",
-				"tsx",
-				"typst",
-				"vue",
-				"regex",
-			},
+  "nvim-treesitter/nvim-treesitter",
+  branch = "main",
+  lazy = false,
+  build = ":TSUpdate",
+  config = function()
+    local ts = require("nvim-treesitter")
 
-			-- Install parsers synchronously (only applied to `ensure_installed`)
-			sync_install = false,
+    -- Force nvim-treesitter to clone parser sources via git instead of downloading tarballs
+    ts.setup({
+      prefer_git = true,
+    })
 
-			-- Automatically install missing parsers when entering buffer
-			-- Recommendation: set to false if you don't have `tree-sitter` CLI installed locally
-			auto_install = true,
+    -- Auto-install missing parsers
+    local parsers = { "lua", "vim", "vimdoc", "query", "python", "typescript", "json", "markdown" }
+    local installed = require("nvim-treesitter.config").get_installed()
+    local to_install = vim.iter(parsers)
+        :filter(function(p) return not vim.tbl_contains(installed, p) end)
+        :totable()
 
-			highlight = {
-				-- `false` will disable the whole extension
-				enable = true,
+    if #to_install > 0 then
+      ts.install(to_install)
+    end
 
-				-- Setting this to true will run `:h syntax` and tree-sitter at the same time.
-				-- Set this to `true` if you depend on 'syntax' being enabled (like for indentation).
-				-- Using this option may slow down your editor, and you may see some duplicate highlights.
-				-- Instead of true it can also be a list of languages
-				additional_vim_regex_highlighting = false,
-			},
-		})
-	end,
+    -- Native highlighting autocmd
+    vim.api.nvim_create_autocmd("FileType", {
+      callback = function()
+        pcall(vim.treesitter.start)
+        vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      end,
+    })
+  end,
 }

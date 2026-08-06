@@ -1,5 +1,4 @@
 return {
-	-- Ensure mason-lspconfig.nvim is listed only once
 	"williamboman/mason-lspconfig.nvim",
 	dependencies = {
 		"nvim-lua/plenary.nvim",
@@ -7,9 +6,8 @@ return {
 		"neovim/nvim-lspconfig",
 		{
 			"williamboman/mason.nvim",
-			build = ":MasonUpdate", -- :MasonUpdate updates registry contents
+			build = ":MasonUpdate",
 		},
-		-- "williamboman/mason-lspconfig.nvim", -- Removed duplicate entry
 		"hrsh7th/cmp-nvim-lsp",
 		"hrsh7th/nvim-cmp",
 		{ "antosha417/nvim-lsp-file-operations", config = true },
@@ -17,88 +15,85 @@ return {
 		"Hoffs/omnisharp-extended-lsp.nvim",
 	},
 	config = function()
-		local mason = require("mason")
-		mason.setup()
+		require("mason").setup()
 
-		local masonlspconfig = require("mason-lspconfig")
-		local lspconfig = require("lspconfig")
 		local cmp_nvim_lsp = require("cmp_nvim_lsp")
-
-		-- Define a common on_attach function for all LSP servers
-		local on_attach = function(_, bufnr)
-			local opts = { buffer = bufnr, remap = false }
-
-			local keymap = vim.keymap
-			-- Keymaps for LSP functionalities
-
-			opts.desc = "Go to implementations"
-			keymap.set("n", "gi", "<cmd>Telescope lsp_implementations<CR>", opts)
-
-			opts.desc = "Go to type definitions"
-			keymap.set("n", "gt", "<cmd>Telescope lsp_type_definitions<CR>", opts)
-
-			opts.desc = "Go to Telescope diagnostics for buffer"
-			keymap.set("n", "<leader>D", "<cmd>Telescope diagnostics bufnr=0<CR>", opts)
-
-			opts.desc = "Show line diagnostics"
-			keymap.set("n", "<leader>E", vim.diagnostic.open_float, opts)
-
-			opts.desc = "Go to previous diagnostic"
-			keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
-
-			opts.desc = "Go to next diagnostic"
-			keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
-
-			opts.desc = "Restart LSP"
-			keymap.set("n", "<leader>rs", ":LspRestart<CR>", opts)
-		end
-
-		-- Used to enable autocompletion (assign to every lsp server config)
 		local capabilities = cmp_nvim_lsp.default_capabilities()
 
-		-- Change the Diagnostic symbols in the sign column (gutter)
-		local signs = { Error = " ", Warn = " ", Hint = "󰠠 ", Info = " " }
-		for type, icon in pairs(signs) do
-			local hl = "DiagnosticSign" .. type
-			vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = "" })
-		end
-
-		-- Configure mason-lspconfig to ensure installation of desired servers
-		masonlspconfig.setup({
-			ensure_installed = { "lua_ls", "omnisharp" }, -- Include all LSPs you want Mason to manage
-			automatic_installation = true,
-			-- The 'handlers' table is removed as it's no longer supported.
-			-- Server-specific configurations are now done directly via lspconfig.setup().
+		-- 1. Apply global capabilities to all LSP configs via wildcard
+		vim.lsp.config("*", {
+			capabilities = capabilities,
 		})
 
-		--- LSP Server Configurations ---
-		-- Configure sourcekit
-		lspconfig.sourcekit.setup({
-			capabilities = capabilities,
-			on_attach = on_attach,
-			filetypes = { "swift", "objc", "m", "h" },
-			-- Assuming 'lsp' variable is defined elsewhere if needed for cmd logic,
-			-- otherwise, simplify or define 'lsp' here.
-			-- For this example, assuming sourcekit-lsp is in PATH or xcrun handles it.
-			cmd = { vim.trim(vim.fn.system("xcrun -f sourcekit-lsp")) },
+		-- Diagnostic signs configuration
+		vim.diagnostic.config({
+			signs = {
+				text = {
+					[vim.diagnostic.severity.ERROR] = " ",
+					[vim.diagnostic.severity.WARN]  = " ",
+					[vim.diagnostic.severity.HINT]  = "󰠠 ",
+					[vim.diagnostic.severity.INFO]  = " ",
+				},
+			},
 		})
 
-		-- Configure gdscript
-		lspconfig.gdscript.setup({
-			capabilities = capabilities,
-			on_attach = function(client, bufnr)
-				-- Call the common on_attach first
-				on_attach(client, bufnr)
-				-- Add gdscript-specific on_attach logic
-				local _notify = client.notify
-				client.notify = function(method, params)
-					if method == "textDocument/didClose" then
-						-- Godot doesn't implement didClose yet
-						return
+		-- Global LspAttach autocmd
+		vim.api.nvim_create_autocmd("LspAttach", {
+			group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
+			callback = function(ev)
+				local opts = { buffer = ev.buf, remap = false }
+				local keymap = vim.keymap
+
+				opts.desc = "Go to implementations"
+				keymap.set("n", "gi", "<cmd>Telescope lsp_implementations<CR>", opts)
+
+				opts.desc = "Go to type definitions"
+				keymap.set("n", "gt", "<cmd>Telescope lsp_type_definitions<CR>", opts)
+
+				opts.desc = "Go to Telescope diagnostics for buffer"
+				keymap.set("n", "<leader>D", "<cmd>Telescope diagnostics bufnr=0<CR>", opts)
+
+				opts.desc = "Show line diagnostics"
+				keymap.set("n", "<leader>E", vim.diagnostic.open_float, opts)
+
+				opts.desc = "Go to previous diagnostic"
+				keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
+
+				opts.desc = "Go to next diagnostic"
+				keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
+
+				opts.desc = "Restart LSP"
+				keymap.set("n", "<leader>rs", ":LspRestart<CR>", opts)
+
+				-- Godot didClose workaround
+				local client = vim.lsp.get_client_by_id(ev.data.client_id)
+				if client and client.name == "gdscript" then
+					local _notify = client.notify
+					client.notify = function(method, params)
+						if method == "textDocument/didClose" then
+							return
+						end
+						_notify(method, params)
 					end
-					_notify(method, params)
 				end
 			end,
 		})
+
+		-- Configure Mason auto-installation
+		require("mason-lspconfig").setup({
+			ensure_installed = { "lua_ls", "omnisharp" },
+			automatic_installation = true,
+		})
+
+		--- Native Neovim LSP Configurations ---
+
+		-- Swift / Sourcekit (Using native xcrun lookup without blocking shell execution)
+		vim.lsp.config["sourcekit"] = {
+			cmd = { "xcrun", "sourcekit-lsp" },
+			filetypes = { "swift", "objc", "objcpp", "c", "cpp" },
+		}
+
+		-- Enable configured LSP servers natively
+		vim.lsp.enable({ "lua_ls", "omnisharp", "sourcekit", "gdscript" })
 	end,
 }
