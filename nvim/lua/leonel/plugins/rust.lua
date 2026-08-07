@@ -32,7 +32,9 @@ return {
 			local parsers = { "rust", "ron", "toml" }
 			local installed = require("nvim-treesitter.config").get_installed()
 			local to_install = vim.iter(parsers)
-				:filter(function(p) return not vim.tbl_contains(installed, p) end)
+				:filter(function(p)
+					return not vim.tbl_contains(installed, p)
+				end)
 				:totable()
 
 			if #to_install > 0 then
@@ -81,9 +83,7 @@ return {
 							buildScripts = { enable = true },
 						},
 						-- Run Clippy lints on save
-						checkOnSave = {
-							command = "clippy",
-						},
+						checkOnSave = true,
 						procMacro = { enable = true },
 						files = {
 							exclude = { ".direnv", ".git", "target" },
