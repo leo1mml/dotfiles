@@ -12,7 +12,7 @@ return {
     })
 
     -- Auto-install missing parsers
-    local parsers = { "lua", "vim", "vimdoc", "query", "python", "typescript", "json", "markdown" }
+    local parsers = { "lua", "vim", "vimdoc", "query", "rust", "python", "typescript", "json", "markdown" }
     local installed = require("nvim-treesitter.config").get_installed()
     local to_install = vim.iter(parsers)
         :filter(function(p) return not vim.tbl_contains(installed, p) end)

@@ -1,11 +1,19 @@
 return {
 	"nvim-neotest/neotest",
+
 	dependencies = {
 		"nvim-neotest/nvim-nio",
 		"nvim-lua/plenary.nvim",
 		"antoinemadec/FixCursorHold.nvim",
 		"nvim-treesitter/nvim-treesitter",
+
+		-- Make sure RustaceanVim is available before Neotest config runs.
+		{
+			"mrcjkb/rustaceanvim",
+			version = "^5",
+		},
 	},
+
 	keys = {
 		{
 			"<leader>tr",
@@ -14,6 +22,7 @@ return {
 			end,
 			desc = "Run Nearest Test",
 		},
+
 		{
 			"<leader>tt",
 			function()
@@ -21,6 +30,7 @@ return {
 			end,
 			desc = "Run File Tests",
 		},
+
 		{
 			"<leader>ts",
 			function()
@@ -28,13 +38,18 @@ return {
 			end,
 			desc = "Toggle Test Summary",
 		},
+
 		{
 			"<leader>to",
 			function()
-				require("neotest").output.open({ enter = true, auto_close = true })
+				require("neotest").output.open({
+					enter = true,
+					auto_close = true,
+				})
 			end,
 			desc = "Show Test Output",
 		},
+
 		{
 			"<leader>tp",
 			function()
@@ -42,16 +57,23 @@ return {
 			end,
 			desc = "Toggle Output Panel",
 		},
+
 		{
 			"<leader>td",
 			function()
-				require("neotest").run.run({ strategy = "dap" })
+				require("neotest").run.run({
+					strategy = "dap",
+				})
 			end,
 			desc = "Debug Nearest Test",
 		},
 	},
+
 	config = function()
-		require("neotest").setup({
+		local neotest = require("neotest")
+
+		neotest.setup({
+			log_level = vim.log.levels.DEBUG,
 			adapters = {
 				require("rustaceanvim.neotest"),
 			},
@@ -61,15 +83,14 @@ return {
 				max_width = 0.6,
 			},
 			output = {
-				open_on_run = false, -- prevents raw log dumps over buffer lines on run
-			},
-			output_panel = {
+				enabled = true,
 				open_on_run = false,
 			},
-			diagnostic = {
+			output_panel = {
 				enabled = true,
-				severity = vim.diagnostic.severity.ERROR,
+				open_on_run = false,
 			},
 		})
+		require("neotest.logging"):set_level(vim.log.levels.DEBUG)
 	end,
 }

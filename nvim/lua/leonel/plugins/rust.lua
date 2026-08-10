@@ -51,6 +51,7 @@ return {
 		opts = {
 			-- Floating window UI configuration for hovers & popups
 			tools = {
+				nextest = true,
 				float_win_config = {
 					border = "rounded",
 					max_width = 85,
@@ -70,6 +71,10 @@ return {
 					vim.keymap.set("n", "<leader>cR", function()
 						vim.cmd.RustLsp("codeAction")
 					end, vim.tbl_extend("force", opts, { desc = "Code Action" }))
+
+					vim.keymap.set("n", "<leader>tr", function()
+						vim.cmd.RustLsp("testables")
+					end, vim.tbl_extend("force", opts, { desc = "Rust Testables" }))
 
 					vim.keymap.set("n", "<leader>dr", function()
 						vim.cmd.RustLsp("debuggables")
