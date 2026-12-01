@@ -180,12 +180,13 @@ return {
 
 		function M.sync_all_modules()
 			is_aborted = false
+			local uv = vim.uv or vim.loop
 			local search_paths = {}
-			local handle = vim.loop.fs_scandir(MODULES_DIR)
+			local handle = uv.fs_scandir(MODULES_DIR)
 
 			if handle then
 				while true do
-					local name, type = vim.loop.fs_scandir_next(handle)
+					local name, type = uv.fs_scandir_next(handle)
 					if not name then
 						break
 					end

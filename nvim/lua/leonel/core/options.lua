@@ -19,7 +19,6 @@ vim.opt.colorcolumn = "80"
 vim.opt.smartindent = true
 vim.opt.wrap = true
 vim.opt.clipboard = "unnamedplus"
-vim.g.mapleader = " "
 -- Enable mouse mode
 vim.o.mouse = "a"
 -- Enable break indent
@@ -49,7 +48,7 @@ vim.o.completeopt = "menuone,noselect"
 local highlight_group = vim.api.nvim_create_augroup("YankHighlight", { clear = true })
 vim.api.nvim_create_autocmd("TextYankPost", {
 	callback = function()
-		vim.hl.on_yank()
+		(vim.hl or vim.highlight).on_yank()
 	end,
 	group = highlight_group,
 	pattern = "*",

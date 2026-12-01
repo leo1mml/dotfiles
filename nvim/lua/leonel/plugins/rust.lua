@@ -16,33 +16,6 @@ return {
 		},
 	},
 
-	-- Treesitter parser auto-installation (updated for main branch rewrite)
-	{
-		"nvim-treesitter/nvim-treesitter",
-		branch = "main",
-		lazy = false,
-		config = function()
-			local ts = require("nvim-treesitter")
-
-			-- Ensure git cloning strategy to prevent archive tarball extraction errors
-			ts.setup({
-				prefer_git = true,
-			})
-
-			local parsers = { "rust", "ron", "toml" }
-			local installed = require("nvim-treesitter.config").get_installed()
-			local to_install = vim.iter(parsers)
-				:filter(function(p)
-					return not vim.tbl_contains(installed, p)
-				end)
-				:totable()
-
-			if #to_install > 0 then
-				ts.install(to_install)
-			end
-		end,
-	},
-
 	-- Configure rustaceanvim
 	{
 		"mrcjkb/rustaceanvim",
@@ -67,16 +40,16 @@ return {
 						vim.cmd.RustLsp({ "hover", "actions" })
 					end, vim.tbl_extend("force", opts, { desc = "Rust Hover Actions" }))
 
-					-- Code Actions & Debuggables
-					vim.keymap.set("n", "<leader>cR", function()
+					-- Code Actions, Testables & Debuggables
+					vim.keymap.set("n", "<leader>ca", function()
 						vim.cmd.RustLsp("codeAction")
-					end, vim.tbl_extend("force", opts, { desc = "Code Action" }))
+					end, vim.tbl_extend("force", opts, { desc = "Rust Code Action" }))
 
-					vim.keymap.set("n", "<leader>tr", function()
+					vim.keymap.set("n", "<leader>tR", function()
 						vim.cmd.RustLsp("testables")
 					end, vim.tbl_extend("force", opts, { desc = "Rust Testables" }))
 
-					vim.keymap.set("n", "<leader>dr", function()
+					vim.keymap.set("n", "<leader>dR", function()
 						vim.cmd.RustLsp("debuggables")
 					end, vim.tbl_extend("force", opts, { desc = "Rust Debuggables" }))
 				end,
@@ -99,31 +72,28 @@ return {
 		},
 		config = function(_, opts)
 			-- Setup for Debugging (DAP via Mason codelldb)
+			local uv = vim.uv or vim.loop
 			local package_path = vim.fn.stdpath("data") .. "/mason/packages/codelldb/extension/"
 			local codelldb_path = package_path .. "adapter/codelldb"
 			local liblldb_path = package_path .. "lldb/lib/liblldb"
-			local this_os = vim.uv.os_uname().sysname
+			local this_os = uv.os_uname().sysname
 
 			if this_os:find("Windows") then
-				liblldb_path = liblldb_path .. ".dll"
+				codelldb_path = package_path .. "adapter\\codelldb.exe"
+				liblldb_path = package_path .. "lldb\\bin\\liblldb.dll"
 			elseif this_os:find("Darwin") then
 				liblldb_path = liblldb_path .. ".dylib"
 			else
 				liblldb_path = liblldb_path .. ".so"
 			end
 
-			opts.dap = {
-				adapter = require("rustaceanvim.config").get_codelldb_adapter(codelldb_path, liblldb_path),
-			}
+			if uv.fs_stat(codelldb_path) then
+				opts.dap = {
+					adapter = require("rustaceanvim.config").get_codelldb_adapter(codelldb_path, liblldb_path),
+				}
+			end
 
 			vim.g.rustaceanvim = vim.tbl_deep_extend("keep", vim.g.rustaceanvim or {}, opts or {})
 		end,
-	},
-
-	-- Ensure debugger is installed via Mason
-	{
-		"williamboman/mason.nvim",
-		optional = true,
-		opts = { ensure_installed = { "codelldb" } },
 	},
 }

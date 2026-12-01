@@ -73,7 +73,7 @@ return {
 		local neotest = require("neotest")
 
 		neotest.setup({
-			log_level = vim.log.levels.DEBUG,
+			log_level = vim.log.levels.WARN,
 			adapters = {
 				require("rustaceanvim.neotest"),
 			},
@@ -91,6 +91,5 @@ return {
 				open_on_run = false,
 			},
 		})
-		require("neotest.logging"):set_level(vim.log.levels.DEBUG)
 	end,
 }

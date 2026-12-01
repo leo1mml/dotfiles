@@ -2,8 +2,8 @@
 return {
     "zbirenbaum/copilot.lua",
     cmd = "Copilot",
-    event = "InsertEnter",   -- Lazy-load on insert mode entry
-    build = ":Copilot auth", -- Automatically runs the auth command if not set up
+    event = "InsertEnter", -- Lazy-load on insert mode entry
+    cond = vim.fn.executable("node") == 1,
     config = function()
         -- Disable inline suggestions and the panel to avoid conflicts with nvim-cmp
         require("copilot").setup({

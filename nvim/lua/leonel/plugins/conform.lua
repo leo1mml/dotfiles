@@ -4,10 +4,9 @@ return {
 	cmd = { "ConformInfo" },
 	keys = {
 		{
-			-- Customize or remove this keymap to your liking
-			"<leader>fb",
+			"<leader>cf",
 			function()
-				require("conform").format({ async = true, lsp_fallback = true })
+				require("conform").format({ async = true, lsp_format = "fallback" })
 				vim.notify("Formatted buffer")
 			end,
 			mode = "",
@@ -63,16 +62,16 @@ return {
 			csharp = { "csharpier" },
 			objectivec = { "uncrustify" },
 			swift = { "swiftformat" },
+			sh = { "shfmt" },
 		},
 		-- Set up format-on-save
 		format_on_save = function(bufnr)
 			if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
 				return
 			end
-			local disable_filetypes = { c = false, cpp = false }
 			return {
 				timeout_ms = 500,
-				lsp_fallback = not disable_filetypes[vim.bo[bufnr].filetype],
+				lsp_format = "fallback",
 			}
 		end,
 		-- Customize formatters

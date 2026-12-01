@@ -19,7 +19,6 @@ end
 return {
 	"sindrets/diffview.nvim",
 	cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
-	dependencies = { "nvim-telescope/telescope.nvim" },
 	keys = {
 		-- 1-Click Working Copy vs HEAD (Latest Commit)
 		{
@@ -35,7 +34,7 @@ return {
 			end,
 			desc = "Diffview: Working Copy vs HEAD",
 		},
-		-- Switch Left Pane revision via Telescope fuzzy picker
+		-- Switch Left Pane revision via Snacks fuzzy picker
 		{
 			"<leader>gps",
 			function()
@@ -63,36 +62,20 @@ return {
 
 				local rel_path = get_git_relative_path(file_path) or file_path
 
-				-- Use git_commits with explicit git_command targeted at the file path
-				require("telescope.builtin").git_commits({
-					prompt_title = "Set Left Pane Commit (" .. rel_path .. ")",
-					git_command = {
-						"git",
-						"log",
-						"--pretty=oneline",
-						"--abbrev-commit",
-						"--follow",
-						"--",
-						rel_path,
-					},
-					attach_mappings = function(prompt_bufnr, map)
-						local actions = require("telescope.actions")
-						local action_state = require("telescope.actions.state")
-
-						map({ "i", "n" }, "<CR>", function()
-							local selection = action_state.get_selected_entry()
-							actions.close(prompt_bufnr)
-
-							if selection and selection.value then
-								vim.cmd("DiffviewClose")
-								vim.cmd("DiffviewOpen " .. selection.value .. " -- " .. vim.fn.fnameescape(rel_path))
-							end
-						end)
-						return true
+				Snacks.picker.git_log({
+					title = "Set Left Pane Commit (" .. rel_path .. ")",
+					args = { "--follow", "--", rel_path },
+					confirm = function(picker, item)
+						local selected = item or picker:current()
+						picker:close()
+						if selected and selected.commit then
+							vim.cmd("DiffviewClose")
+							vim.cmd("DiffviewOpen " .. selected.commit .. " -- " .. vim.fn.fnameescape(rel_path))
+						end
 					end,
 				})
 			end,
-			desc = "Diffview: Pick left commit via Telescope",
+			desc = "Diffview: Pick left commit",
 		},
 		{ "<leader>gdv", "<cmd>DiffviewOpen<cr>", desc = "Diffview: Open (HEAD vs Working Repo)" },
 		{ "<leader>gfH", "<cmd>DiffviewFileHistory<cr>", desc = "Diffview: Branch History" },

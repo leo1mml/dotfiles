@@ -5,7 +5,13 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
-vim.g.godot_executable = "/usr/bin/godot-mono"
+if vim.fn.executable("/usr/bin/godot-mono") == 1 then
+	vim.g.godot_executable = "/usr/bin/godot-mono"
+elseif vim.fn.executable("godot-mono") == 1 then
+	vim.g.godot_executable = vim.fn.exepath("godot-mono")
+elseif vim.fn.executable("godot") == 1 then
+	vim.g.godot_executable = vim.fn.exepath("godot")
+end
 
 -- Keymaps for better default experience
 -- See `:help vim.keymap.set()`
@@ -19,15 +25,34 @@ vim.keymap.set("n", "<leader>rr", "<cmd>Ex<CR>")
 vim.keymap.set("n", "gd", "<C-]>", { noremap = true, silent = true })
 
 -- Diagnostic keymaps
-vim.keymap.set("n", "[d", vim.diagnostic.goto_prev)
-vim.keymap.set("n", "]d", vim.diagnostic.goto_next)
-vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist)
+local function jump_diagnostic(count)
+	return function()
+		if vim.diagnostic.jump then
+			vim.diagnostic.jump({ count = count })
+		elseif count < 0 then
+			vim.diagnostic.goto_prev()
+		else
+			vim.diagnostic.goto_next()
+		end
+	end
+end
+
+vim.keymap.set("n", "[d", jump_diagnostic(-1), { desc = "Previous diagnostic" })
+vim.keymap.set("n", "]d", jump_diagnostic(1), { desc = "Next diagnostic" })
+vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Open diagnostic quickfix list" })
 vim.diagnostic.config({
 	virtual_text = {
 		spacing = 4,
 		source = true,
 	},
-	signs = true,
+	signs = {
+		text = {
+			[vim.diagnostic.severity.ERROR] = " ",
+			[vim.diagnostic.severity.WARN] = " ",
+			[vim.diagnostic.severity.HINT] = "󰠠 ",
+			[vim.diagnostic.severity.INFO] = " ",
+		},
+	},
 	underline = true,
 })
 
@@ -37,29 +62,22 @@ vim.keymap.set("n", "<C-Down>", "<cmd>resize +2<CR>")
 vim.keymap.set("n", "<C-Left>", "<cmd>vertical resize -2<CR>")
 vim.keymap.set("n", "<C-Right>", "<cmd>vertical resize +2<CR>")
 
--- ~/.config/nvim/lua/leonel/core/keymaps.lua
+local uv = vim.uv or vim.loop
 
-vim.keymap.set("n", "<leader>smg", function()
-	local builtin = require("telescope.builtin")
-
-	local cwd = vim.fn.getcwd()
-	local search_paths = { cwd }
-
-	-- Expand home path properly
+--- Collect the current working directory plus any ~/Projects/Modules/*/dev worktrees.
+local function get_module_search_paths()
+	local search_paths = { vim.fn.getcwd() }
 	local modules_dir = vim.fn.expand("~/Projects/Modules")
 
-	-- Scan ~/Projects/Modules directory for worktree paths
-	local handle = vim.loop.fs_scandir(modules_dir)
+	local handle = uv.fs_scandir(modules_dir)
 	if handle then
 		while true do
-			local name, type = vim.loop.fs_scandir_next(handle)
+			local name, entry_type = uv.fs_scandir_next(handle)
 			if not name then
 				break
 			end
-
-			if type == "directory" then
+			if entry_type == "directory" then
 				local dev_path = modules_dir .. "/" .. name .. "/dev"
-				-- Check if /dev worktree directory actually exists
 				if vim.fn.isdirectory(dev_path) == 1 then
 					table.insert(search_paths, dev_path)
 				end
@@ -67,69 +85,35 @@ vim.keymap.set("n", "<leader>smg", function()
 		end
 	end
 
+	return search_paths
+end
+
+vim.keymap.set("n", "<leader>smg", function()
+	local search_paths = get_module_search_paths()
 	vim.notify(
 		"Searching in " .. #search_paths .. " paths (App + " .. (#search_paths - 1) .. " modules)",
 		vim.log.levels.INFO
 	)
-
-	builtin.live_grep({
-		prompt_title = "Grep App + Module Worktrees",
-		search_dirs = search_paths,
-		additional_args = function()
-			return { "--follow" }
-		end,
+	Snacks.picker.grep({
+		title = "Grep App + Module Worktrees",
+		dirs = search_paths,
+		follow = true,
 	})
 end, { desc = "Grep App and Local Modules" })
 
--- Find Files across App + Local Module Worktrees
 vim.keymap.set("n", "<leader>smf", function()
-	local builtin = require("telescope.builtin")
-
-	local cwd = vim.fn.getcwd()
-	local search_paths = { cwd }
-
-	local modules_dir = vim.fn.expand("~/Projects/Modules")
-
-	-- Scan ~/Projects/Modules for valid /dev worktree paths
-	local handle = vim.loop.fs_scandir(modules_dir)
-	if handle then
-		while true do
-			local name, type = vim.loop.fs_scandir_next(handle)
-			if not name then
-				break
-			end
-
-			if type == "directory" then
-				local dev_path = modules_dir .. "/" .. name .. "/dev"
-				if vim.fn.isdirectory(dev_path) == 1 then
-					table.insert(search_paths, dev_path)
-				end
-			end
-		end
-	end
-
+	local search_paths = get_module_search_paths()
 	vim.notify(
 		"Finding files in " .. #search_paths .. " paths (App + " .. (#search_paths - 1) .. " modules)",
 		vim.log.levels.INFO
 	)
-
-	builtin.find_files({
-		prompt_title = "Find Files (App + Module Worktrees)",
-		search_dirs = search_paths,
+	Snacks.picker.files({
+		title = "Find Files (App + Module Worktrees)",
+		dirs = search_paths,
 		follow = true,
 	})
 end, { desc = "Find Files in App and Local Modules" })
 
--- Keymap to search and switch projects instantly
 vim.keymap.set("n", "<leader>ss", function()
-	local telescope = require("telescope")
-
-	-- Ensure extension is loaded if it hasn't been already
-	pcall(telescope.load_extension, "projects")
-
-	if telescope.extensions.projects and telescope.extensions.projects.projects then
-		telescope.extensions.projects.projects({})
-	else
-		vim.notify("Telescope 'projects' extension is not available yet.", vim.log.levels.ERROR)
-	end
+	Snacks.picker.projects()
 end, { desc = "Switch Project Workspace" })

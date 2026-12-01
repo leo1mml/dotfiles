@@ -1,5 +1,10 @@
--- Function to check if the current directory is an Xcode project
+-- Function to check if the current directory is a macOS Xcode project
 local function is_xcode_project_dir()
+	local uv = vim.uv or vim.loop
+	if uv.os_uname().sysname ~= "Darwin" then
+		return false
+	end
+
 	local cwd = vim.fn.getcwd()
 	local xcodeproj = vim.fn.globpath(cwd, "*.xcodeproj", 0, 1)
 	local xcworkspace = vim.fn.globpath(cwd, "*.xcworkspace", 0, 1)
@@ -10,17 +15,12 @@ end
 
 return {
 	"wojciech-kulik/xcodebuild.nvim",
-	-- Use 'cond' for conditional loading.
-	-- Make sure 'is_xcode_project_dir()' explicitly returns Lua true/false.
-	cond = is_xcode_project_dir(),
+	cond = is_xcode_project_dir,
 	dependencies = {
-		"nvim-telescope/telescope.nvim",
 		"MunifTanjim/nui.nvim",
 		"nvim-treesitter/nvim-treesitter", -- (optional) for Quick tests support (required Swift parser)
-		"nvim-tree/nvim-tree.lua", -- (optional) to manage project files
-		"stevearc/oil.nvim", -- (optional) to manage project files
-		"nvim-treesitter/nvim-treesitter", -- (optional) for Quick tests support (required Swift parser)
 		"folke/trouble.nvim",
+		"folke/snacks.nvim",
 	},
 	config = function()
 		-- The rest of your configuration remains the same
@@ -60,7 +60,7 @@ return {
 
         vim.keymap.set("n", "<leader>XD", "<cmd>XcodebuildSelectDevice<cr>", { desc = "Select Device" })
         vim.keymap.set("n", "<leader>Xp", "<cmd>XcodebuildSelectTestPlan<cr>", { desc = "Select Test Plan" })
-        vim.keymap.set("n", "<leader>Xq", "<cmd>Telescope quickfix<cr>", { desc = "Show QuickFix List" })
+        vim.keymap.set("n", "<leader>Xq", function() Snacks.picker.qflist() end, { desc = "Show QuickFix List" })
 
         vim.keymap.set("n", "<leader>Xx", "<cmd>XcodebuildQuickfixLine<cr>", { desc = "Quickfix Line" })
         vim.keymap.set("n", "<leader>Xa", "<cmd>XcodebuildCodeActions<cr>", { desc = "Show Code Actions" })
@@ -70,7 +70,7 @@ return {
         xcodebuild.setup()
 
         vim.keymap.set("n", "<leader>dd", xcodebuild.build_and_debug, { desc = "Build & Debug" })
-        vim.keymap.set("n", "<leader>dr", xcodebuild.debug_without_build, { desc = "Debug Without Building" })
+        vim.keymap.set("n", "<leader>Xd", xcodebuild.debug_without_build, { desc = "Debug Without Building" })
         vim.keymap.set("n", "<leader>dt", xcodebuild.debug_tests, { desc = "Debug Tests" })
         vim.keymap.set("n", "<leader>dT", xcodebuild.debug_class_tests, { desc = "Debug Class Tests" })
         vim.keymap.set("n", "<leader>b", xcodebuild.toggle_breakpoint, { desc = "Toggle Breakpoint" })
